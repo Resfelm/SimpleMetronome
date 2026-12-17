@@ -1,0 +1,9 @@
+Third-party components included in Simple Metronome (under their own licences)
+
+
+- Inter font (fonts/inter-*.woff): SIL Open Font License 1.1,
+  see fonts/OFL-Inter.txt
+- JetBrains Mono font (fonts/jetbrains-mono-*.woff): SIL Open Font License 1.1,
+  see fonts/OFL-JetBrainsMono.txt
+- tailwind.css is generated with Tailwind CSS v3.4.17,
+  Copyright (c) Tailwind Labs, Inc., MIT License

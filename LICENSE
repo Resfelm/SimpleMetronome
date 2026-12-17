@@ -19,13 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
--------------------------------------------------------------------------------
-Third-party components (under their own licences)
-
-- Inter font (fonts/inter-*.woff): SIL Open Font License 1.1,
-  see fonts/OFL-Inter.txt
-- JetBrains Mono font (fonts/jetbrains-mono-*.woff): SIL Open Font License 1.1,
-  see fonts/OFL-JetBrainsMono.txt
-- tailwind.css is generated with Tailwind CSS v3.4.17,
-  Copyright (c) Tailwind Labs, Inc., MIT License
