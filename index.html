@@ -211,6 +211,26 @@
     .timer-controls { flex: 0 0 auto; gap: calc(var(--u) * 0.8); height: max(32px, min(calc(var(--v) * 6), calc(var(--u) * 9))); }
     .timer-main-btn { font-size: max(11px, calc(var(--u) * 2.1)); }
     .timer-reset { width: max(36px, calc(var(--u) * 9)); }
+    /* Auto-stop toggle: when on, the metronome stops when the timer runs out */
+    .tactile-btn.autostop-btn {
+      width: max(58px, calc(var(--u) * 11));
+      gap: 0.2em;
+      border: 1px solid #334155;
+      background-color: #1e293b;
+      color: #94a3b8;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .tactile-btn.autostop-btn:hover { background-color: #334155; }
+    .tactile-btn.autostop-btn.is-on {
+      background-color: rgba(244, 63, 94, 0.16);
+      border-color: #f43f5e;
+      color: #fda4af;
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.25);
+    }
+    .autostop-icon { width: max(14px, calc(var(--u) * 2.6)); height: max(14px, calc(var(--u) * 2.6)); }
+    .autostop-label { font-size: max(8px, calc(var(--u) * 1.35)); line-height: 1; }
     .timer-reset svg { width: max(14px, calc(var(--u) * 2.6)); height: max(14px, calc(var(--u) * 2.6)); }
 
     /* Beat flash on the console background only: it sits behind all the panels,
@@ -553,6 +573,20 @@
       <!-- Start/Pause & Reset, below the readout -->
       <div class="timer-controls flex items-stretch">
         <button
+          id="timerAutoStopBtn"
+          type="button"
+          aria-pressed="false"
+          title="Auto-stop is off: the metronome keeps playing when the timer runs out"
+          class="tactile-btn autostop-btn rounded-lg flex flex-col items-center justify-center shrink-0"
+        >
+          <svg class="autostop-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"/>
+            <rect x="8.75" y="8.75" width="6.5" height="6.5" rx="1" fill="currentColor" stroke="none"/>
+          </svg>
+          <span class="autostop-label">Auto-stop</span>
+        </button>
+
+        <button
           id="timerStartPauseBtn"
           type="button"
           class="tactile-btn timer-main-btn flex-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 active:bg-cyan-600 text-slate-950 font-extrabold uppercase tracking-wider shadow-sm flex items-center justify-center gap-1 transition-all"
@@ -643,6 +677,7 @@
         timerEndTimeMs: 0,
         timerIntervalID: null,
         timerAlarmActive: false,
+        timerAutoStop: false,     // when true, the metronome stops when the timer runs out
         alarmTimeoutID: null
       };
 
@@ -699,6 +734,7 @@
       const timerStartPauseBtn = document.getElementById('timerStartPauseBtn');
       const timerStartPauseText = document.getElementById('timerStartPauseText');
       const timerResetBtn = document.getElementById('timerResetBtn');
+      const timerAutoStopBtn = document.getElementById('timerAutoStopBtn');
 
       // Playback button
       const startStopBtn = document.getElementById('startStopBtn');
@@ -974,6 +1010,21 @@
         }
       }
 
+      function updateAutoStopUI() {
+        const on = state.timerAutoStop;
+        timerAutoStopBtn.classList.toggle('is-on', on);
+        timerAutoStopBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        timerAutoStopBtn.title = on
+          ? 'Auto-stop is on: the metronome stops when the timer runs out'
+          : 'Auto-stop is off: the metronome keeps playing when the timer runs out';
+      }
+
+      function toggleAutoStop() {
+        state.timerAutoStop = !state.timerAutoStop;
+        updateAutoStopUI();
+        saveSettings();
+      }
+
       function stopTimerAlarm() {
         state.timerAlarmActive = false;
         if (state.alarmTimeoutID) {
@@ -998,6 +1049,11 @@
         updateTimerUI();
 
         playTimerChime();
+
+        // Auto-stop on: stop the metronome too (the chime still plays)
+        if (state.timerAutoStop && state.isPlaying) {
+          toggleStartStop();
+        }
 
         // Keep the visual alarm going for a few seconds (useful when muted), then reset.
         state.alarmTimeoutID = setTimeout(() => {
@@ -1351,6 +1407,7 @@
           state.volume = pick(saved.volume, 0, 100, state.volume);
           state.brightness = pick(saved.brightness, 0, 100, state.brightness);
           state.timerPresetSec = pick(saved.timerPresetSec, MIN_TIMER_SEC, MAX_TIMER_SEC, state.timerPresetSec);
+          if (typeof saved.timerAutoStop === 'boolean') state.timerAutoStop = saved.timerAutoStop;
           if (saved.accentPatterns && typeof saved.accentPatterns === 'object') {
             for (const [key, pattern] of Object.entries(saved.accentPatterns)) {
               const n = Number(key);
@@ -1375,6 +1432,7 @@
             volume: state.volume,
             brightness: state.brightness,
             timerPresetSec: state.timerPresetSec,
+            timerAutoStop: state.timerAutoStop,
             accentPatterns: state.accentPatterns
           }));
         } catch (e) { /* storage unavailable: settings just won't persist */ }
@@ -1514,6 +1572,7 @@
       timerIncBtn.addEventListener('click', () => changeTimer(60));
       timerStartPauseBtn.addEventListener('click', toggleTimerStartPause);
       timerResetBtn.addEventListener('click', resetTimer);
+      timerAutoStopBtn.addEventListener('click', toggleAutoStop);
 
       startStopBtn.addEventListener('click', toggleStartStop);
 
@@ -1548,6 +1607,7 @@
       updateVolumeUI();
       updateBrightnessUI();
       updateTimerUI();
+      updateAutoStopUI();
       updatePlaybackUI();
 
       // --- Progressive Web App (PWA) Service Worker & Install Prompt ---
